@@ -192,10 +192,11 @@ RSpec.describe AgentRuntime::Planner do
       response = { "action" => "fetch" }
       allow(mock_client).to receive(:generate).and_return(response)
 
-      planner_state.plan(input: "test", state: { step: 1 })
+      state = { step: 1 }
+      planner_state.plan(input: "test", state: state)
 
       expect(mock_client).to have_received(:generate).with(
-        prompt: "Input: test, State: {:step=>1}",
+        prompt: "Input: test, State: #{state.inspect}",
         schema: schema
       )
     end
