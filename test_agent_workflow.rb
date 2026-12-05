@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# rubocop:disable Naming/PredicateMethod, Lint/DuplicateBranch
+# rubocop:disable Naming/PredicateMethod, Style/Documentation
 # End-to-End Test Script for AgentRuntime
 #
 # This script tests the agent-runtime gem with real Ollama connections.
@@ -405,6 +405,7 @@ puts_header("Test 5: AgentFSM - Full FSM Workflow")
 
 begin
   # For AgentFSM, we need to override build_tools_for_chat
+  # Minimal AgentFSM subclass used by the workflow test harness.
   class TestAgentFSM < AgentRuntime::AgentFSM
     def build_tools_for_chat
       tools_hash = @tool_registry.instance_variable_get(:@tools) || {}
@@ -463,6 +464,7 @@ begin
       "calculate" => ["expression"],
       "get_time" => []
     }.freeze
+    private_constant :TOOL_DESCRIPTIONS, :TOOL_PROPERTIES, :TOOL_REQUIRED
   end
 
   agent_fsm = TestAgentFSM.new(
@@ -711,6 +713,7 @@ end
 puts_header("Test 11: Custom Policy Subclass - Extensibility")
 
 begin
+  # Example custom policy used by test 11.
   class RestrictivePolicy < AgentRuntime::Policy
     def validate!(decision, state:)
       super
@@ -755,11 +758,12 @@ end
 puts_header("Test 12: Custom AuditLog Subclass - Extensibility")
 
 begin
+  # AuditLog subclass capturing emitted entries for verification.
   class CollectorAuditLog < AgentRuntime::AuditLog
     attr_reader :entries
 
     def initialize
-      super()
+      super
       @entries = []
     end
 
@@ -802,11 +806,11 @@ puts_header("Test 13: Tool Exception Handling")
 
 begin
   broken_tools = AgentRuntime::ToolRegistry.new({
-                                                   "broken" => lambda do |**_kwargs|
-                                                     raise StandardError, "Database connection failed"
-                                                   end,
-                                                   "search" => ->(query:) { { result: "Found: #{query}" } }
-                                                 })
+                                                  "broken" => lambda do |**_kwargs|
+                                                    raise StandardError, "Database connection failed"
+                                                  end,
+                                                  "search" => ->(query:) { { result: "Found: #{query}" } }
+                                                })
 
   agent = AgentRuntime::Agent.new(
     planner: planner,
@@ -880,7 +884,7 @@ begin
   iteration_tracker = []
   custom_builder = lambda do |result, iteration|
     iteration_tracker << iteration
-    "Iteration #{iteration}: Continue based on #{result.keys.join(', ')}"
+    "Iteration #{iteration}: Continue based on #{result.keys.join(", ")}"
   end
 
   agent = AgentRuntime::Agent.new(
@@ -998,8 +1002,6 @@ begin
                     response.to_h
                   elsif response.is_a?(Hash)
                     response
-                  else
-                    nil
                   end
 
   if response_hash && (response_hash[:message] || response_hash["message"] || response_hash.key?(:content))
@@ -1037,8 +1039,8 @@ begin
 
   if result_nil.is_a?(Hash) && result_empty.is_a?(Hash)
     results.record(true, "Empty and nil parameters handling")
-    puts_verbose("Nil params result: #{result_nil.keys.join(', ')}")
-    puts_verbose("Empty params result: #{result_empty.keys.join(', ')}")
+    puts_verbose("Nil params result: #{result_nil.keys.join(", ")}")
+    puts_verbose("Empty params result: #{result_empty.keys.join(", ")}")
   else
     results.record(false, "Empty and nil parameters handling")
     puts_error("Expected Hash results for both nil and empty params")
@@ -1055,13 +1057,14 @@ puts_header("Test 19: Symbol vs String Tool Keys")
 
 begin
   mixed_tools = AgentRuntime::ToolRegistry.new({
-                                                  :symbol_search => lambda do |query:|
-                                                    { result: "Symbol: #{query}" }
-                                                  end,
-                                                  "string_calculate" => lambda do |expression:|
-                                                    { result: eval(expression) }
-                                                  end
-                                                })
+                                                 :symbol_search => lambda do |query:|
+                                                   { result: "Symbol: #{query}" }
+                                                 end,
+                                                 "string_calculate" => lambda do |expression:|
+                                                   a, op, b = expression.split
+                                                   { result: a.to_i.public_send(op, b.to_i) }
+                                                 end
+                                               })
 
   puts_info("Testing tool registry with mixed symbol and string keys...")
 
@@ -1107,7 +1110,9 @@ begin
   fsm.reset
   reset_to_intake = fsm.intake?
 
-  if initial_state && plan_state && decide_state && terminal_state && finalize_state && reset_to_intake && history_length == 3
+  passed = initial_state && plan_state && decide_state && terminal_state &&
+           finalize_state && reset_to_intake && history_length == 3
+  if passed
     results.record(true, "FSM direct manipulation")
     puts_verbose("FSM transitions: #{history_length} recorded")
     puts_verbose("Terminal state check: #{terminal_state}")
@@ -1168,4 +1173,4 @@ else
   exit 1
 end
 
-# rubocop:enable Naming/PredicateMethod, Lint/DuplicateBranch
+# rubocop:enable Naming/PredicateMethod, Style/Documentation

@@ -320,6 +320,7 @@ class ExampleAgentFSM < AgentRuntime::AgentFSM
     "calculate" => ["expression"],
     "get_time" => []
   }.freeze
+  private_constant :TOOL_DESCRIPTIONS, :TOOL_PROPERTIES, :TOOL_REQUIRED
 end
 
 agent_fsm = ExampleAgentFSM.new(
@@ -352,9 +353,7 @@ begin
     puts "✅ Success!"
     puts "Done: #{result[:done]}"
     puts "Iterations: #{result[:iterations]}" if result[:iterations]
-    if result[:fsm_history]
-      puts "FSM States visited: #{result[:fsm_history].map { |h| h[:to] }.uniq.length}"
-    end
+    puts "FSM States visited: #{result[:fsm_history].map { |h| h[:to] }.uniq.length}" if result[:fsm_history]
     puts "Final state keys: #{result[:state].keys.join(", ")}" if result[:state]
   else
     puts "⚠️  Unexpected result type: #{result.class}"
